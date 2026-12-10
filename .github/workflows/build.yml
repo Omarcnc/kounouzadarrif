@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>كنوز الضريف</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#1c1511;--card:#2a2019;--line:#44352a;--text:#f3e9dc;--dim:#b3a28f;--gold:#c8893b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Tajawal,system-ui,sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+header{padding:22px 16px 14px;text-align:center;border-bottom:2px solid var(--gold)}
+h1{margin:0;font-size:30px;font-weight:800;color:var(--gold)}
+header p{margin:6px 0 0;color:var(--dim);font-size:14px}
+.tabs{display:flex;gap:8px;padding:12px;overflow-x:auto}
+.tabs button{flex:0 0 auto;padding:8px 16px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit}
+.tabs button.on{background:var(--gold);color:#1c1100;font-weight:700;border-color:var(--gold)}
+.ads{display:flex;gap:10px;padding:0 12px;overflow-x:auto;scroll-snap-type:x mandatory}
+.ad{flex:0 0 85%;scroll-snap-align:center;position:relative;border-radius:12px;overflow:hidden;background:var(--card);border:1px solid var(--gold);aspect-ratio:16/9}
+.ad img,.ad video{width:100%;height:100%;object-fit:cover}
+.ad span{position:absolute;bottom:0;right:0;left:0;padding:8px 10px;background:linear-gradient(transparent,#000c);font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
+.tile{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--card)}
+.tile img,.tile video{width:100%;height:100%;object-fit:cover}
+.tile .t{position:absolute;bottom:0;right:0;left:0;padding:6px 8px;font-size:13px;background:linear-gradient(transparent,#000b)}
+.play{position:absolute;top:8px;left:8px;background:#000a;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-size:12px}
+.del{position:absolute;top:6px;right:6px;background:#a32;color:#fff;border:0;border-radius:6px;padding:4px 8px;font:inherit;font-size:12px}
+.empty{grid-column:1/-1;text-align:center;color:var(--dim);padding:40px 0}
+footer{margin:10px 12px 24px;padding:16px;border-radius:12px;background:var(--card);border:1px solid var(--line);text-align:center}
+footer b{color:var(--gold)}
+.btns{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+a.btn,button.btn{padding:10px 16px;border-radius:10px;background:var(--gold);color:#1c1100;text-decoration:none;font:inherit;font-weight:700;border:0}
+button.btn.alt{background:transparent;color:var(--text);border:1px solid var(--line)}
+#lock{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:14px;width:46px;height:46px;border-radius:50%;border:0;background:var(--gold);font-size:20px;z-index:5}
+.modal{position:fixed;inset:0;background:#000e;display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+.modal.on{display:flex}
+.modal img,.modal video{max-width:100%;max-height:85vh;border-radius:8px}
+.panel{background:var(--card);border:1px solid var(--gold);border-radius:14px;padding:16px;width:100%;max-width:420px}
+.panel h3{margin:0 0 12px;color:var(--gold)}
+.panel input,.panel select{width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
+#msg{color:var(--dim);font-size:13px;min-height:18px}
+</style>
+</head>
+<body>
+<header>
+ <h1 id="appname">كنوز الضريف</h1>
+ <p>الصناعة التقليدية والنجارة · مجمع الصناعة التقليدية، أزمور</p>
+</header>
+<div class="ads" id="ads"></div>
+<div class="tabs" id="tabs"></div>
+<div class="grid" id="grid"></div>
+<footer>
+ <b>مجمع الصناعة التقليدية</b><br>أزمور، المغرب
+ <div class="btns">
+  <a class="btn" id="call" href="#">اتصال</a>
+  <a class="btn alt" id="wa" href="#" target="_blank">واتساب</a>
+  <a class="btn alt" href="https://www.google.com/maps/search/?api=1&query=مجمع+الصناعة+التقليدية+أزمور" target="_blank">الخريطة</a>
+ </div>
+</footer>
+<button id="lock" aria-label="دخول المالك">🔒</button>
+
+<div class="modal" id="viewer"></div>
+
+<div class="modal" id="login"><div class="panel">
+ <h3>دخول المالك</h3>
+ <input id="em" type="email" placeholder="البريد الإلكتروني" autocomplete="username">
+ <input id="pw" type="password" placeholder="كلمة السر" autocomplete="current-password">
+ <div id="lmsg" style="color:#e66;min-height:18px;font-size:13px"></div>
+ <div class="btns"><button class="btn" id="dologin">دخول</button><button class="btn alt" id="cancel1">إلغاء</button></div>
+</div></div>
+
+<div class="modal" id="adminp"><div class="panel">
+ <h3>إضافة محتوى</h3>
+ <input id="file" type="file" accept="image/*,video/*">
+ <input id="title" placeholder="العنوان (اختياري)">
+ <select id="kind"><option value="media">صورة / فيديو للمعرض</option><option value="ad">إعلان</option></select>
+ <select id="cat"></select>
+ <div id="msg"></div>
+ <div class="btns"><button class="btn" id="up">رفع</button><button class="btn alt" id="close2">إغلاق</button><button class="btn alt" id="out">خروج</button></div>
+</div></div>
+
+<script>
+/* ====== عدّل هادشي فقط ====== */
+const SUPABASE_URL='PUT_YOUR_PROJECT_URL';
+const SUPABASE_KEY='PUT_YOUR_ANON_KEY';
+const PHONE='2126XXXXXXXX';            // رقم الهاتف بدون + (مثال 212612345678)
+const CATS=['نجارة','صناعة تقليدية','خشب العرعار','زخرفة'];
+/* =========================== */
+
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+let items=[],cat='الكل',admin=false;
+$('call').href='tel:+'+PHONE;$('wa').href='https://wa.me/'+PHONE;
+$('cat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+
+function el(html){const d=document.createElement('div');d.innerHTML=html.trim();return d.firstChild}
+function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML}
+
+async function load(){
+ const {data,error}=await db.from('items').select('*').order('created_at',{ascending:false});
+ items=error?[]:data;render();
+}
+function mediaTag(it,ctrl){
+ return it.mtype==='video'?`<video src="${it.url}" ${ctrl?'controls autoplay playsinline':'muted preload="metadata"'}></video>`
+  :`<img src="${it.url}" loading="lazy" alt="${esc(it.title)}">`;
+}
+function render(){
+ $('tabs').innerHTML=['الكل',...CATS].map(c=>`<button class="${c===cat?'on':''}" data-c="${c}">${c}</button>`).join('');
+ $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;render()});
+ const ads=items.filter(i=>i.kind==='ad');
+ $('ads').style.display=ads.length?'flex':'none';
+ $('ads').innerHTML=ads.map(a=>`<div class="ad" data-id="${a.id}">${mediaTag(a)}${a.title?`<span>${esc(a.title)}</span>`:''}${admin?`<button class="del" data-d="${a.id}">حذف</button>`:''}</div>`).join('');
+ const list=items.filter(i=>i.kind==='media'&&(cat==='الكل'||i.category===cat));
+ $('grid').innerHTML=list.length?list.map(m=>`<div class="tile" data-id="${m.id}">${mediaTag(m)}${m.mtype==='video'?'<div class="play">▶</div>':''}${m.title?`<div class="t">${esc(m.title)}</div>`:''}${admin?`<button class="del" data-d="${m.id}">حذف</button>`:''}</div>`:'<div class="empty">ما كاين حتى محتوى دابا</div>';
+ document.querySelectorAll('[data-d]').forEach(b=>b.onclick=e=>{e.stopPropagation();remove(+b.dataset.d)});
+ document.querySelectorAll('.tile,.ad').forEach(t=>t.onclick=()=>open(+t.dataset.id));
+}
+function open(id){
+ const it=items.find(i=>i.id===id);if(!it)return;
+ $('viewer').innerHTML=mediaTag(it,true);$('viewer').classList.add('on');
+}
+$('viewer').onclick=()=>{$('viewer').classList.remove('on');$('viewer').innerHTML=''};
+
+async function remove(id){
+ if(!confirm('واش متأكد بغيتي تمسح؟'))return;
+ const it=items.find(i=>i.id===id);
+ if(it.path)await db.storage.from('media').remove([it.path]);
+ await db.from('items').delete().eq('id',id);
+ load();
+}
+
+function setAdmin(v){admin=v;$('lock').textContent=v?'➕':'🔒';render()}
+$('lock').onclick=()=>{admin?$('adminp').classList.add('on'):$('login').classList.add('on')};
+$('cancel1').onclick=()=>$('login').classList.remove('on');
+$('close2').onclick=()=>$('adminp').classList.remove('on');
+$('dologin').onclick=async()=>{
+ const {error}=await db.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});
+ if(error){$('lmsg').textContent='البريد أو كلمة السر غالطين';return}
+ $('login').classList.remove('on');$('lmsg').textContent='';setAdmin(true);
+};
+$('out').onclick=async()=>{await db.auth.signOut();$('adminp').classList.remove('on');setAdmin(false)};
+
+$('up').onclick=async()=>{
+ const f=$('file').files[0];if(!f){$('msg').textContent='اختار ملف أولا';return}
+ $('msg').textContent='جاري الرفع... ما تسدش التطبيق';$('up').disabled=true;
+ const ext=(f.name.split('.').pop()||'bin').toLowerCase();
+ const path=Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.'+ext;
+ const up=await db.storage.from('media').upload(path,f,{contentType:f.type});
+ if(up.error){$('msg').textContent='خطأ فالرفع: '+up.error.message;$('up').disabled=false;return}
+ const url=db.storage.from('media').getPublicUrl(path).data.publicUrl;
+ const ins=await db.from('items').insert({title:$('title').value.trim(),category:$('cat').value,kind:$('kind').value,mtype:f.type.startsWith('video')?'video':'image',url,path});
+ $('up').disabled=false;
+ if(ins.error){$('msg').textContent='خطأ: '+ins.error.message;return}
+ $('msg').textContent='تم الرفع ✓';$('file').value='';$('title').value='';load();
+};
+
+db.auth.getSession().then(({data})=>{if(data.session)setAdmin(true)});
+load();
+</script>
+</body>
+</html>
